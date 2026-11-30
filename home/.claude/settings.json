@@ -1,4 +1,11 @@
 {
+  "permissions": {
+    "defaultMode": "auto"
+  },
+  "enabledPlugins": {
+    "ponytail@ponytail": true,
+    "ruby-lsp@claude-plugins-official": true
+  },
   "extraKnownMarketplaces": {
     "ponytail": {
       "source": {
@@ -8,10 +15,8 @@
     }
   },
   "alwaysThinkingEnabled": true,
-  "permissions": {
-    "defaultMode": "auto"
-  },
-  "enabledPlugins": {
-    "ponytail@ponytail": true
+  "statusLine": {
+    "type": "command",
+    "command": "bash ~/.claude/statusline-command.sh"
   }
 }

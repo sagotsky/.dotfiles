@@ -24,6 +24,8 @@ Challenge assumptions. Disagree when necessary. The user benefits more from hone
 ## Snowflake code style
 
 - Always include the schema name when querying tables in the data warehouse.  E.g. ez-rails tables should include `md2.`
+- Omit trailing semicolons.  They confuse Sigma.
+- Snowflake queries are executed by sigma which mangles order.  Workaround: if order matters, always include a high limit to force the order.
 
 ## Golang code style
 
@@ -41,7 +43,9 @@ Challenge assumptions. Disagree when necessary. The user benefits more from hone
 
 ## Git Best Practices
 
-- Never commit directly to main. Always use a worktree with a feature branch.
+- Always run rubocop on changed files prior to commiting.
+- Never commit, branch, push, or otherwise mutate git state unless explicitly instructed.
+- Branches should begin with js/.  Optionally include a ticket id key if given, e.g. js/jira-123/name-of-branch.
 - When fixing a commit, amend it — never add fixup commits.
 - Keep commits scoped. Separate unrelated changes (e.g., go mod tidy cleanup) into their own commits.
 - Commit messages should focus on the goal and why, not implementation details.
