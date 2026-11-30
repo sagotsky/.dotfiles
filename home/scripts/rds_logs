@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Download a full day of RDS Postgres logs for an app. Defaults to today, production.
+# Usage: bin/rds_logs <app> [YYYY-MM-DD] [outdir]
+#   bin/rds_logs ez-rails
+#   AWS_PROFILE=sandbox bin/rds_logs ez-rails 2026-09-13
+set -euo pipefail
+
+APP="${1:?usage: rds_logs <app> [YYYY-MM-DD] [outdir]}"
+DAY="${2:-$(date -u +%F)}"
+OUT="${3:-./rds-logs/$APP/$DAY}"
+JOBS="${JOBS:-8}"
+
+export AWS_PROFILE="${AWS_PROFILE:-production}"
+
+instances=$(aws rds describe-db-instances \
+  --query "DBInstances[?contains(DBInstanceIdentifier, \`$APP\`)].DBInstanceIdentifier" \
+  --output text)
+
+count=$(wc -w <<<"$instances")
+[[ $count -eq 0 ]] && { echo "no RDS instance matching '$APP'" >&2; exit 1; }
+[[ $count -gt 1 ]] && { echo "ambiguous, pass a full identifier: $instances" >&2; exit 1; }
+db=$instances
+
+# RDS rotates postgres logs hourly and names them in UTC.
+files=$(aws rds describe-db-log-files --db-instance-identifier "$db" \
+  --filename-contains "$DAY" \
+  --query 'DescribeDBLogFiles[].LogFileName' --output text)
+[[ -z $files ]] && { echo "no log files for $db on $DAY" >&2; exit 1; }
+
+mkdir -p "$OUT"
+export db OUT
+
+# --starting-token 0 forces the CLI to page through every marker; without it
+# you silently get only the first ~1MB chunk.
+tr '\t' '\n' <<<"$files" | xargs -P "$JOBS" -n1 bash -c '
+  set -euo pipefail
+  dest="$OUT/$(basename "$1")"
+  echo "$1 -> $dest" >&2
+  aws rds download-db-log-file-portion \
+    --db-instance-identifier "$db" --log-file-name "$1" \
+    --starting-token 0 --output text --no-cli-pager >"$dest"
+' _
+
+echo "done: $OUT" >&2
